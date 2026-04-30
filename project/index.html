@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Three body problem</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+html, body {
+  margin: 0;
+  overflow: hidden;
+  height: 100vh;
+  background: #fff;
+}
+
+/* =========================
+   ФОН (чистый)
+========================= */
+
+.bg {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+}
+.bg::before {
+  content: "";
+  position: fixed;
+  top: 50%;
+  left: 50%;
+
+  width: 55vmax;   /* ⬅️ уменьшили */
+  height: 55vmax;
+
+  transform: translate(-50%, -50%);
+
+  background: radial-gradient(circle,
+    rgba(0, 60, 255, 1) 0%,
+    rgba(0, 40, 255, 0.55) 30%,
+    rgba(0, 40, 255, 0.15) 55%,
+    transparent 75%
+  );
+
+  filter: blur(10px); /* ⬅️ теперь реально заметно */
+}
+
+/* =========================
+   ЦЕНТР
+========================= */
+
+.center {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  height: 100vh;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* =========================
+   БЕГУЩАЯ СТРОКА (внахлёст)
+========================= */
+
+.marquee-wrap {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  width: 100vw;
+  transform: translateY(-50%);
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: scroll 12s linear infinite;
+}
+
+.marquee img {
+  height: 380px; /* ⬆️ чуть больше */
+  margin-right: -60px; /* 👈 ВАЖНО: перекрытие ~15–20% */
+}
+
+@keyframes scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+img {
+  image-rendering: auto;
+  will-change: transform;
+}
+img {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="bg"></div>
+
+<img class="center" src="gif1.gif">
+
+<div class="marquee-wrap">
+  <div class="marquee">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+    <img src="gif3.gif"><img src="gif3.gif"><img src="gif3.gif">
+
+  </div>
+</div>
+
+<script>
+let chaos = false;
+
+const gifs = {
+  g1: "gif1.gif",
+  g2: "gif2.gif",
+  g3: "gif3.gif"
+};
+
+let warmup = true;
+
+setTimeout(() => {
+  warmup = false;
+}, 5000);
+
+setInterval(() => {
+  chaos = Math.random() > 0.7;
+}, 4000);
+
+/* =========================
+   ЛИМИТ ОБЪЕКТОВ
+========================= */
+let baseCooldown = 0;
+const pool = [];
+const MAX = warmup ? 6 : 10;
+
+function register(el, life = warmup ? 3500 : 5500) {
+  document.body.appendChild(el);
+
+  pool.push(el);
+
+  setTimeout(() => {
+    el.remove();
+    const i = pool.indexOf(el);
+    if (i !== -1) pool.splice(i, 1);
+  }, life);
+
+  if (pool.length > MAX) {
+    const old = pool.shift();
+    old?.remove();
+  }
+}
+
+/* =========================
+   БАЗА (чуть больше)
+========================= */
+
+
+function spawnBase() {
+  const img = document.createElement("img");
+
+  img.src = [gifs.g1, gifs.g2, gifs.g3][Math.floor(Math.random()*3)];
+  img.style.position = "absolute";
+
+const size =
+  (chaos ? 300 + Math.random()*300 : 140 + Math.random()*220);
+
+img.style.width = size + "px";
+
+// 🔥 ВАЖНО — ПОЗИЦИЯ ПОСЛЕ РАЗМЕРА
+const maxX = window.innerWidth - size;
+const maxY = window.innerHeight - size;
+
+img.style.left = Math.random() * maxX + "px";
+let y;
+
+if (Math.random() > 0.5) {
+  // верх
+  y = Math.random() * (window.innerHeight * 0.3);
+} else {
+  // низ
+  y = window.innerHeight * 0.7 + Math.random() * (window.innerHeight * 0.3 - size);
+}
+
+img.style.top = y + "px";
+  img.style.zIndex = 1;
+
+  img.style.transform = `rotate(${Math.random()*8-4}deg)`;
+
+  register(img, 5500);
+}
+
+let lastBase = 0;
+
+function spawnBaseSafe() {
+  const now = Date.now();
+
+  const delay = warmup ? 600 : 350;
+
+  if (now - lastBase < 350) return;
+  lastBase = now;
+
+  spawnBase();
+}
+
+/* =========================
+   ВЕРХ ПРАВО (G2)
+========================= */
+
+function spawnGif2TopRight() {
+  if (Math.random() > 0.92) {
+
+    const img = document.createElement("img");
+    img.src = gifs.g2;
+
+    img.style.position = "fixed";
+    img.style.right = (5 + Math.random()*10) + "%";
+    img.style.top = (2 + Math.random()*6) + "%";
+
+    img.style.width = (320 + Math.random()*200) + "px"; // ⬆️ больше
+    img.style.zIndex = 30;
+
+    register(img, 6500);
+  }
+}
+
+/* =========================
+   УГЛЫ G2
+========================= */
+
+function spawnGif2Accent() {
+  if (Math.random() > 0.94) {
+
+    const img = document.createElement("img");
+    img.src = gifs.g2;
+
+    const tl = Math.random() > 0.5;
+
+    img.style.position = "fixed";
+    img.style.width = (Math.random()*60) + "px"; // ⬆️ больше
+
+    if (tl) {
+      img.style.left = "2%";
+      img.style.top = "2%";
+    } else {
+      img.style.right = "2%";
+      img.style.bottom = "2%";
+    }
+
+    img.style.zIndex = 25;
+
+    register(img, 7000);
+  }
+}
+
+/* =========================
+   ЛЕВЫЙ ВЕРХ (G1 + G2)
+========================= */
+
+function spawnTopLeftMix() {
+
+  if (Math.random() > 0.9) {
+
+    const img1 = document.createElement("img");
+    img1.src = gifs.g1;
+
+    img1.style.position = "fixed";
+    img1.style.left = "2%";
+    img1.style.top = "3%";
+    img1.style.width = "100px"; // ⬆️ больше
+    img1.style.zIndex = 40;
+
+    register(img1, 7500);
+
+    if (Math.random() > 0.6) {
+      const img2 = document.createElement("img");
+      img2.src = gifs.g2;
+
+      img2.style.position = "fixed";
+      img2.style.left = "5%";
+      img2.style.top = "6%";
+      img2.style.width = "300px"; // ⬆️ больше
+      img2.style.zIndex = 30;
+
+      register(img2, 7500);
+    }
+  }
+}
+
+/* =========================
+   НИЖНИЙ УГОЛ G1 (исправлено: реже + быстрее исчезает)
+========================= */
+
+function spawnGif1CornerBottom() {
+
+  if (Math.random() > 0.75) { // ⬇️ реже
+
+    const img = document.createElement("img");
+    img.src = gifs.g1;
+
+    img.style.position = "fixed";
+    img.style.right = "-8%";
+    img.style.bottom = "-8%";
+
+    img.style.width = "110vw";
+    img.style.transform = "translate(30%, 55%)";
+
+    img.style.zIndex = 15;
+    img.style.opacity = 1;
+
+    register(img, 4500); // ⬇️ быстрее исчезает
+  }
+}
+
+/* =========================
+   ФУЛЛСКРИН УДАР
+========================= */
+
+function spawnGif2Fullscreen() {
+  if (Math.random() > 0.994) {
+
+    const img = document.createElement("img");
+    img.src = gifs.g2;
+
+    img.style.position = "fixed";
+    img.style.top = "50%";
+    img.style.left = "50%";
+
+    img.style.width = "50vw"; // чуть меньше
+    img.style.transform = "translate(-50%, -50%) scale(1.05)";
+    img.style.zIndex = 99999;
+    img.style.pointerEvents = "none";
+
+    register(img, 600); // очень короткий всплеск
+  }
+}
+
+/* =========================
+   ПОТОК
+========================= */
+
+
+setInterval(() => {
+  if (!started) return;
+
+  spawnBaseSafe();
+
+  if (Math.random() > 0.75) spawnGif2TopRight();
+  if (Math.random() > 0.85) spawnTopLeftMix();
+  if (Math.random() > 0.93) spawnGif2Accent();
+
+}, 1400);
+
+let started = false;
+
+setTimeout(() => {
+  started = true;
+}, 3000);
+
+setInterval(spawnGif1CornerBottom, 5500);
+
+</script>
+
+</body>
+</html>
